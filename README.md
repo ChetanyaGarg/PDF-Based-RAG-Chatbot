@@ -1,58 +1,63 @@
-# PDF-Based RAG Chatbot with LangChain, FAISS & Groq
+# PDF-Based RAG Chatbot | LangChain, FAISS & Groq
 
-A beginner-friendly **Retrieval-Augmented Generation (RAG)** project that allows users to ask questions about a PDF document.
+A Python-based **Retrieval-Augmented Generation (RAG)** application that lets users ask questions about their own PDF documents.
 
-The application retrieves relevant information from the uploaded PDF using semantic search and generates answers using Groq's LLM. If the document does not contain enough information to answer a question, it falls back to the model's general knowledge.
+The application extracts text from a user-provided PDF, converts it into embeddings, and stores those embeddings in a FAISS vector store for semantic search.
+
+When a user asks a question, the system retrieves relevant information from the PDF and uses Groq's LLM to generate an answer. If the document does not contain sufficient information, it falls back to the LLM's general knowledge.
 
 ## 🚀 Features
 
-- **PDF Text Extraction:** Extracts readable text from PDF documents using PyPDF.
-- **Text Chunking:** Splits extracted text into smaller chunks with overlapping content.
+- **Custom PDF Support:** Use any PDF document by providing its filename.
+- **PDF Text Extraction:** Extracts readable text using PyPDF.
+- **Text Chunking:** Splits extracted text into smaller, overlapping chunks.
 - **Text Embeddings:** Converts text chunks into numerical vectors using Sentence Transformers.
-- **Vector Database:** Uses FAISS for efficient similarity search.
-- **Semantic Search:** Retrieves document chunks based on the meaning of a question.
-- **RAG Pipeline:** Provides retrieved document context to the LLM before generating an answer.
-- **General Knowledge Fallback:** Uses Groq's LLM when the PDF does not contain sufficient information.
-- **Streaming Responses:** Displays generated answers incrementally.
+- **Vector Search:** Uses FAISS to retrieve semantically similar document chunks.
+- **Retrieval-Augmented Generation:** Supplies retrieved document content to the LLM as context.
+- **General Knowledge Fallback:** Uses Groq's general knowledge when the PDF cannot answer the question.
+- **Streaming Responses:** Displays AI-generated answers incrementally.
 - **Local Embeddings:** Generates embeddings locally using the CPU.
 
-## 🧠 How Does It Work?
+## 🧠 How It Works
 
-### Document Processing
+The project has two main stages.
 
-1. Load a PDF document.
-2. Extract its text.
-3. Divide the text into smaller chunks.
-4. Convert each chunk into a numerical embedding.
-5. Store the embeddings in a FAISS vector store.
+### 1. Document Processing
 
-### Question Answering
+1. The user provides a PDF filename.
+2. PyPDF extracts the text from the document.
+3. The extracted text is divided into smaller chunks.
+4. Sentence Transformers converts the chunks into numerical embeddings.
+5. FAISS stores the embeddings for similarity search.
+
+### 2. Question Answering
 
 1. The user enters a question.
-2. The embedding model represents the question as a vector.
-3. FAISS searches for the most similar document chunks.
-4. Groq evaluates whether the retrieved context contains enough information to answer the question.
-5. If relevant information exists, Groq generates an answer using the PDF context.
-6. Otherwise, Groq uses its general knowledge to answer the question.
+2. The embedding model converts the question into a vector.
+3. FAISS retrieves the most similar document chunks.
+4. Groq evaluates whether the retrieved context contains sufficient information.
+5. If the context is relevant, Groq generates an answer using the PDF content.
+6. Otherwise, Groq generates an answer using its general knowledge.
 
 ### Architecture
 
 ```text
-             PDF DOCUMENT
-                   |
-                   v
-            Text Extraction
-                   |
-                   v
-             Text Chunking
-                   |
-                   v
-          Embedding Generation
-                   |
-                   v
-             FAISS Vector Store
-                   |
-USER QUESTION ----+
+             USER-PROVIDED PDF
+                     |
+                     v
+               Text Extraction
+                     |
+                     v
+                Text Chunking
+                     |
+                     v
+            Embedding Generation
+                     |
+                     v
+               FAISS Vector Store
+                     |
+                     |
+USER QUESTION ------+
        |
        v
 Question Embedding
@@ -69,7 +74,7 @@ Question Embedding
        +----------------------+
        |                      |
        v                      v
-  Relevant Context      Irrelevant Context
+  Relevant Context      Insufficient Context
        |                      |
        v                      v
  PDF-Based Answer       General AI Answer
@@ -90,13 +95,13 @@ Question Embedding
 | ChatGroq | Connects LangChain with Groq |
 | Hugging Face | Provides the embedding model |
 | Sentence Transformers | Generates text embeddings |
-| FAISS | Vector storage and similarity search |
+| FAISS | Vector indexing and similarity search |
 | PyPDF | Extracts text from PDF documents |
 | python-dotenv | Loads environment variables |
 
 ### Models Used
 
-**LLM**
+**Large Language Model**
 - Model: `openai/gpt-oss-120b`
 - Provider: Groq
 - Temperature: `0`
@@ -113,10 +118,12 @@ Before starting, make sure you have:
 - Python 3.10 or newer.
 - pip installed.
 - A Groq API key.
-- Internet connection for API requests and initial model download.
+- An internet connection for Groq API requests and the initial embedding model download.
 - A PDF document containing extractable text.
 
 ## ⚙️ Installation and Setup
+
+Follow these steps to run the project on your computer.
 
 ### 1. Clone the Repository
 
@@ -152,6 +159,8 @@ hello\Scripts\activate
 
 ### 3. Install Dependencies
 
+Update pip:
+
 ```bash
 pip install -U pip
 ```
@@ -162,60 +171,86 @@ Install the required packages:
 pip install langchain langchain-groq langchain-huggingface langchain-community faiss-cpu sentence-transformers pypdf python-dotenv
 ```
 
-### 4. Configure the Groq API Key
+Alternatively, if a `requirements.txt` file is included:
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configure Your Groq API Key
 
 Create a file named `.env` in the project directory.
 
-Add:
+Add your Groq API key:
 
 ```env
 GROQ_API_KEY=your_groq_api_key_here
 ```
 
-Get your API key from:
+Get an API key from:
 
 https://console.groq.com/keys
 
-**Important:** Never upload your `.env` file or expose your API key on GitHub.
+**Important:** Never share your API key or upload your `.env` file to GitHub.
 
-### 5. Add Your PDF Document
+### 5. Provide Your PDF Document
 
-Place your PDF document in the project directory.
+Place the PDF you want to use inside the project directory.
 
-Example:
+For example, if your PDF is named `research_paper.pdf`:
 
 ```text
-your-project/
+pdf-rag-chatbot/
 │
 ├── rag_chatbot.py
-├── kartik.pdf
+├── research_paper.pdf
 ├── .env
-└── hello/
+└── README.md
 ```
 
-The current Python code uses:
+Open `rag_chatbot.py` and locate:
 
 ```python
 PDF_PATH = "kartik.pdf"
 ```
 
-Change this variable if your PDF has a different name.
+Replace it with your own PDF filename:
 
-### 6. Run the Project
+```python
+PDF_PATH = "research_paper.pdf"
+```
+
+You can use any PDF filename, provided the file exists at the specified path and contains extractable text.
+
+You can also provide an absolute path:
+
+```python
+PDF_PATH = "/home/username/Documents/research_paper.pdf"
+```
+
+### 6. Run the Application
 
 ```bash
 python3 rag_chatbot.py
 ```
 
-The application will extract the PDF text, generate embeddings, create the FAISS vector store, and start accepting questions.
+The application will:
+
+1. Extract text from your selected PDF.
+2. Split the text into chunks.
+3. Generate embeddings.
+4. Create a FAISS vector store.
+5. Start accepting questions.
 
 ## 💬 Example Usage
+
+Suppose you provide a PDF containing information about a research paper.
 
 ```text
 Total chunks: 5
 Documents stored: 5
 
-Enter your question (or type exit): What is Kartik's profile?
+Enter your question (or type exit): What is the main objective of this paper?
 
 Answer:
 
@@ -223,7 +258,7 @@ Source: PDF
 
 [Answer generated using the retrieved PDF context]
 
-Enter your question (or type exit): What is FIFA?
+Enter your question (or type exit): What is machine learning?
 
 Answer:
 
@@ -236,92 +271,95 @@ Enter your question (or type exit): exit
 Goodbye!
 ```
 
-*The output above is illustrative. Actual answers depend on the PDF content and model response.*
+*The output above is illustrative. Actual results depend on the supplied PDF and model response.*
 
 ## 📁 Project Structure
 
 ```text
 pdf-rag-chatbot/
 │
-├── rag_chatbot.py       # Main application
-├── kartik.pdf           # Input PDF document (local)
-├── .env                 # Groq API key (not uploaded)
+├── rag_chatbot.py       # Main Python application
+├── requirements.txt     # Python dependencies (if included)
+├── README.md            # Project documentation
 ├── .gitignore           # Files excluded from Git
-└── README.md            # Project documentation
+└── .env                 # Groq API key (not uploaded)
 ```
 
-## 🔍 Understanding Important Concepts
+The PDF is supplied by the user and does not need to be included in the GitHub repository.
 
-### 1. What is RAG?
+## 🔍 Understanding the Core Concepts
 
-Retrieval-Augmented Generation is a technique that combines information retrieval with large language models.
+### 1. Retrieval-Augmented Generation (RAG)
 
-Instead of asking an LLM to answer everything from its training knowledge, RAG first retrieves relevant information from an external data source and provides it as context.
+RAG combines information retrieval with large language models.
 
-### 2. What are Embeddings?
+Instead of relying entirely on the model's training knowledge, the application first retrieves information from an external document and provides it to the model as context.
+
+### 2. Embeddings
 
 Embeddings are numerical representations of text.
 
-They allow the application to compare the semantic meaning of questions and document chunks.
+They help the application identify similarities in meaning between a user's question and the document chunks.
 
-### 3. What is FAISS?
+### 3. FAISS
 
 FAISS is a library developed by Meta for efficient similarity search over vectors.
 
-In this project, it helps retrieve document chunks that are semantically similar to the user's question.
+It allows the application to retrieve document chunks whose embeddings are closest to the question embedding.
 
-### 4. What is LangChain?
+### 4. LangChain
 
-LangChain is a framework that provides components for building applications using language models.
+LangChain provides components for building applications with language models.
 
-This project uses LangChain to integrate Groq, embeddings, and the FAISS vector store.
+This project uses LangChain to connect the embedding model, FAISS vector store, and Groq LLM.
 
-### 5. What is Groq?
+### 5. Groq
 
 Groq provides an API for running large language models.
 
-The project uses Groq to evaluate retrieved context and generate the final response.
+In this project, Groq evaluates document relevance and generates the final response.
 
 ## 🔐 Security and Privacy
 
-- Keep your Groq API key inside `.env`.
+- Store your Groq API key in `.env`.
 - Never commit `.env` to GitHub.
 - Add `.env` to `.gitignore`.
-- Avoid uploading confidential or sensitive PDF documents to public repositories.
-- Retrieved PDF content is sent to Groq when generating document-based answers. Do not use sensitive documents unless you are permitted to process them through the API.
-- General AI responses may contain inaccuracies and should be independently verified when accuracy is important.
+- Do not upload confidential or personal PDF documents to a public repository.
+- Retrieved PDF content is sent to Groq when generating document-based answers.
+- General AI responses may contain inaccurate information and should be independently verified when accuracy is important.
 
 ## ⚠️ Current Limitations
 
-This is an initial implementation intended for learning and experimentation.
+This is an initial implementation developed for learning and experimentation.
 
-- Only PDF text extraction is implemented.
-- Scanned PDFs may require OCR.
-- Chunking currently uses a fixed word count.
-- FAISS retrieves the nearest chunks even when they are not relevant.
-- Groq's relevance classification is not guaranteed to be correct.
-- The vector store is currently created again each time the application runs.
-- General AI fallback answers are not automatically verified against external sources.
-- The application currently supports a single PDF at a time.
+- Supports one PDF document per run.
+- Extracts text from PDFs; scanned documents may require OCR.
+- Uses fixed-size word-based chunking.
+- FAISS retrieves the nearest chunks even when they are unrelated.
+- Groq's relevance classification can make mistakes.
+- The FAISS vector store is rebuilt every time the application runs.
+- General AI answers are not automatically verified against external sources.
+- The current application uses a fixed PDF filename configured in the Python script.
 
 ## 🚧 Future Improvements
 
-- [ ] Persistent FAISS vector storage.
-- [ ] Support for multiple PDF documents.
-- [ ] Conversational memory for follow-up questions.
-- [ ] Improved chunking using recursive character text splitting.
-- [ ] Improved retrieval with reranking.
-- [ ] More reliable relevance evaluation.
-- [ ] OCR support for scanned PDFs.
-- [ ] Web-based user interface.
-- [ ] Source citations and page references in answers.
-- [ ] Support for additional document formats.
+- [ ] Allow users to enter a PDF filename at runtime.
+- [ ] Support multiple PDF documents.
+- [ ] Save and reload FAISS vector stores.
+- [ ] Add conversational memory for follow-up questions.
+- [ ] Implement improved text chunking.
+- [ ] Add reranking for better retrieval accuracy.
+- [ ] Improve relevance evaluation.
+- [ ] Add OCR support for scanned PDFs.
+- [ ] Build a web-based user interface.
+- [ ] Display source page numbers and document references.
+- [ ] Support additional document formats.
 
 ## 🎯 Project Objective
 
-The objective of this project is to understand and implement the fundamental concepts of Retrieval-Augmented Generation using Python and LangChain.
+The objective of this project is to understand and implement the fundamentals of Retrieval-Augmented Generation using Python, LangChain, vector embeddings, FAISS, and Groq.
 
-It demonstrates how document processing, embeddings, vector databases, semantic search, and LLMs can work together to build a practical AI-powered document question-answering system.
+It demonstrates how document processing, semantic search, vector databases, and large language models can work together to create an AI-powered document question-answering system.
 
 ---
 

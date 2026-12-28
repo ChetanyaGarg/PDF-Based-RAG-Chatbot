@@ -1,45 +1,72 @@
-# PDF-Based RAG Chatbot | LangChain, FAISS & Groq
+# PDF-Based RAG Chatbot | LangChain, FAISS, BM25 & Groq
 
-A Python-based **Retrieval-Augmented Generation (RAG)** application that lets users ask questions about their own PDF documents.
+A Python-based **Retrieval-Augmented Generation (RAG)** project that lets users ask questions about their own PDF documents.
 
-The application extracts text from a user-provided PDF, converts it into embeddings, and stores those embeddings in a FAISS vector store for semantic search.
+This project contains two implementations:
 
-When a user asks a question, the system retrieves relevant information from the PDF and uses Groq's LLM to generate an answer. If the document does not contain sufficient information, it falls back to the LLM's general knowledge.
+1. **Standard RAG:** Uses FAISS for semantic search to retrieve relevant PDF content.
+2. **Hybrid RAG:** Combines FAISS semantic search and BM25 keyword search using Reciprocal Rank Fusion (RRF).
+
+Both implementations use Groq's LLM to generate answers and fall back to general AI knowledge when the document does not contain sufficient information.
 
 ## 🚀 Features
 
 - **Custom PDF Support:** Use any PDF document by providing its filename.
 - **PDF Text Extraction:** Extracts readable text using PyPDF.
 - **Text Chunking:** Splits extracted text into smaller, overlapping chunks.
-- **Text Embeddings:** Converts text chunks into numerical vectors using Sentence Transformers.
-- **Vector Search:** Uses FAISS to retrieve semantically similar document chunks.
-- **Retrieval-Augmented Generation:** Supplies retrieved document content to the LLM as context.
+- **Text Embeddings:** Generates numerical representations using Sentence Transformers.
+- **Semantic Search:** Uses FAISS to retrieve chunks based on meaning.
+- **Keyword Search:** Uses BM25 to retrieve chunks based on matching words.
+- **Hybrid Retrieval:** Combines semantic and keyword search results using RRF.
+- **Relevance Checking:** Uses Groq to evaluate whether retrieved content can answer the question.
 - **General Knowledge Fallback:** Uses Groq's general knowledge when the PDF cannot answer the question.
 - **Streaming Responses:** Displays AI-generated answers incrementally.
 - **Local Embeddings:** Generates embeddings locally using the CPU.
 
-## 🧠 How It Works
+## 🧠 Project Implementations
 
-The project has two main stages.
+### 1. Standard RAG
 
-### 1. Document Processing
+File: `rag_chatbot.py`
 
-1. The user provides a PDF filename.
-2. PyPDF extracts the text from the document.
-3. The extracted text is divided into smaller chunks.
-4. Sentence Transformers converts the chunks into numerical embeddings.
-5. FAISS stores the embeddings for similarity search.
+The standard implementation uses semantic search through FAISS.
 
-### 2. Question Answering
+**Workflow:**
 
-1. The user enters a question.
-2. The embedding model converts the question into a vector.
-3. FAISS retrieves the most similar document chunks.
-4. Groq evaluates whether the retrieved context contains sufficient information.
-5. If the context is relevant, Groq generates an answer using the PDF content.
-6. Otherwise, Groq generates an answer using its general knowledge.
+1. Extract text from the PDF.
+2. Divide the text into chunks.
+3. Generate embeddings using Sentence Transformers.
+4. Store embeddings in FAISS.
+5. Convert the user's question into an embedding.
+6. Retrieve the three most similar document chunks.
+7. Ask Groq whether the retrieved context contains sufficient information.
+8. Generate an answer using either PDF context or general AI knowledge.
+
+### 2. Hybrid RAG
+
+File: `hybrid_rag_chatbot.py`
+
+The hybrid implementation combines two retrieval techniques:
+
+- **FAISS:** Finds relevant chunks based on semantic similarity.
+- **BM25:** Finds relevant chunks based on keyword matching.
+
+Both retrieval methods produce ranked results. Reciprocal Rank Fusion (RRF) combines these rankings to produce a final list of relevant chunks.
+
+**Workflow:**
+
+1. Extract and chunk the PDF text.
+2. Generate embeddings and create a FAISS vector store.
+3. Create a BM25 keyword-search index.
+4. Retrieve candidate chunks using FAISS and BM25 independently.
+5. Combine both rankings using Reciprocal Rank Fusion.
+6. Select the top three chunks.
+7. Ask Groq to evaluate whether the retrieved context is sufficient.
+8. Generate an answer using PDF context or fall back to general AI knowledge.
 
 ### Architecture
+
+**Standard RAG**
 
 ```text
              USER-PROVIDED PDF
@@ -51,22 +78,18 @@ The project has two main stages.
                 Text Chunking
                      |
                      v
-            Embedding Generation
+             Embedding Generation
                      |
                      v
                FAISS Vector Store
                      |
-                     |
 USER QUESTION ------+
        |
        v
-Question Embedding
+ Similarity Search
        |
        v
-  Similarity Search
-       |
-       v
- Retrieved PDF Chunks
+ Retrieved Chunks
        |
        v
  Groq Relevance Check
@@ -74,12 +97,59 @@ Question Embedding
        +----------------------+
        |                      |
        v                      v
-  Relevant Context      Insufficient Context
+ Relevant Context      Insufficient Context
        |                      |
        v                      v
  PDF-Based Answer       General AI Answer
        |                      |
        +----------+-----------+
+                  |
+                  v
+             Final Response
+```
+
+**Hybrid RAG**
+
+```text
+             USER-PROVIDED PDF
+                     |
+                     v
+               Text Extraction
+                     |
+                     v
+                Text Chunking
+                     |
+          +----------+----------+
+          |                     |
+          v                     v
+    FAISS Vector Store      BM25 Index
+          |                     |
+          |                     |
+USER QUESTION                 |
+       |                      |
+       v                      v
+ Semantic Search         Keyword Search
+       |                      |
+       +----------+-----------+
+                  |
+                  v
+       Reciprocal Rank Fusion
+                  |
+                  v
+        Top Retrieved Chunks
+                  |
+                  v
+        Groq Relevance Check
+                  |
+          +-------+-------+
+          |               |
+          v               v
+   Relevant Context  Insufficient Context
+          |               |
+          v               v
+   PDF-Based Answer  General AI Answer
+          |               |
+          +-------+-------+
                   |
                   v
              Final Response
@@ -95,7 +165,10 @@ Question Embedding
 | ChatGroq | Connects LangChain with Groq |
 | Hugging Face | Provides the embedding model |
 | Sentence Transformers | Generates text embeddings |
-| FAISS | Vector indexing and similarity search |
+| FAISS | Vector indexing and semantic search |
+| BM25 | Keyword-based retrieval |
+| rank-bm25 | BM25 implementation |
+| Reciprocal Rank Fusion | Combines retrieval rankings |
 | PyPDF | Extracts text from PDF documents |
 | python-dotenv | Loads environment variables |
 
@@ -113,27 +186,18 @@ Question Embedding
 
 ## 📋 Requirements
 
-Before starting, make sure you have:
-
 - Python 3.10 or newer.
 - pip installed.
 - A Groq API key.
-- An internet connection for Groq API requests and the initial embedding model download.
+- Internet connection for Groq API requests and the initial embedding model download.
 - A PDF document containing extractable text.
 
 ## ⚙️ Installation and Setup
-
-Follow these steps to run the project on your computer.
 
 ### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
-```
-
-Navigate into the project directory:
-
-```bash
 cd YOUR_REPOSITORY
 ```
 
@@ -159,8 +223,6 @@ hello\Scripts\activate
 
 ### 3. Install Dependencies
 
-Update pip:
-
 ```bash
 pip install -U pip
 ```
@@ -168,7 +230,7 @@ pip install -U pip
 Install the required packages:
 
 ```bash
-pip install langchain langchain-groq langchain-huggingface langchain-community faiss-cpu sentence-transformers pypdf python-dotenv
+pip install langchain langchain-groq langchain-huggingface langchain-community faiss-cpu sentence-transformers pypdf python-dotenv rank-bm25
 ```
 
 Alternatively, if a `requirements.txt` file is included:
@@ -197,18 +259,19 @@ https://console.groq.com/keys
 
 Place the PDF you want to use inside the project directory.
 
-For example, if your PDF is named `research_paper.pdf`:
+For example:
 
 ```text
 pdf-rag-chatbot/
 │
 ├── rag_chatbot.py
+├── hybrid_rag_chatbot.py
 ├── research_paper.pdf
 ├── .env
 └── README.md
 ```
 
-Open `rag_chatbot.py` and locate:
+Open the Python file you want to run and locate:
 
 ```python
 PDF_PATH = "kartik.pdf"
@@ -222,39 +285,32 @@ PDF_PATH = "research_paper.pdf"
 
 You can use any PDF filename, provided the file exists at the specified path and contains extractable text.
 
-You can also provide an absolute path:
-
-```python
-PDF_PATH = "/home/username/Documents/research_paper.pdf"
-```
+You can also provide an absolute path.
 
 ### 6. Run the Application
+
+**Standard RAG**
 
 ```bash
 python3 rag_chatbot.py
 ```
 
-The application will:
+**Hybrid RAG**
 
-1. Extract text from your selected PDF.
-2. Split the text into chunks.
-3. Generate embeddings.
-4. Create a FAISS vector store.
-5. Start accepting questions.
+```bash
+python3 hybrid_rag_chatbot.py
+```
+
+Both applications process the selected PDF and start accepting questions.
 
 ## 💬 Example Usage
 
-Suppose you provide a PDF containing information about a research paper.
-
 ```text
-Total chunks: 5
-Documents stored: 5
-
 Enter your question (or type exit): What is the main objective of this paper?
 
 Answer:
 
-Source: PDF
+Source: PDF (Hybrid Retrieval)
 
 [Answer generated using the retrieved PDF context]
 
@@ -273,47 +329,55 @@ Goodbye!
 
 *The output above is illustrative. Actual results depend on the supplied PDF and model response.*
 
-## 📁 Project Structure
-
-```text
-pdf-rag-chatbot/
-│
-├── rag_chatbot.py       # Main Python application
-├── requirements.txt     # Python dependencies (if included)
-├── README.md            # Project documentation
-├── .gitignore           # Files excluded from Git
-└── .env                 # Groq API key (not uploaded)
-```
-
-The PDF is supplied by the user and does not need to be included in the GitHub repository.
-
 ## 🔍 Understanding the Core Concepts
 
 ### 1. Retrieval-Augmented Generation (RAG)
 
 RAG combines information retrieval with large language models.
 
-Instead of relying entirely on the model's training knowledge, the application first retrieves information from an external document and provides it to the model as context.
+Instead of relying entirely on the model's training knowledge, the application retrieves information from an external document and provides it to the model as context.
 
 ### 2. Embeddings
 
 Embeddings are numerical representations of text.
 
-They help the application identify similarities in meaning between a user's question and the document chunks.
+They help identify similarities in meaning between a user's question and document chunks.
 
 ### 3. FAISS
 
 FAISS is a library developed by Meta for efficient similarity search over vectors.
 
-It allows the application to retrieve document chunks whose embeddings are closest to the question embedding.
+It retrieves document chunks whose embeddings are closest to the question embedding.
 
-### 4. LangChain
+### 4. BM25
+
+BM25 is a keyword-based ranking algorithm.
+
+It ranks documents based on query-term matching, term frequency, inverse document frequency and document length.
+
+### 5. Reciprocal Rank Fusion (RRF)
+
+RRF combines ranked results from multiple retrieval methods.
+
+Rather than combining raw retrieval scores, it uses the positions of documents in their respective rankings.
+
+This allows FAISS and BM25 results to be combined into a single ranking.
+
+### 6. Hybrid RAG
+
+Hybrid RAG combines semantic retrieval and keyword retrieval.
+
+FAISS helps identify relevant content based on meaning, while BM25 helps identify content based on matching terms.
+
+Combining them can improve retrieval when either method alone misses useful information.
+
+### 7. LangChain
 
 LangChain provides components for building applications with language models.
 
-This project uses LangChain to connect the embedding model, FAISS vector store, and Groq LLM.
+This project uses it to connect the embedding model, FAISS vector store and Groq LLM.
 
-### 5. Groq
+### 8. Groq
 
 Groq provides an API for running large language models.
 
@@ -330,16 +394,16 @@ In this project, Groq evaluates document relevance and generates the final respo
 
 ## ⚠️ Current Limitations
 
-This is an initial implementation developed for learning and experimentation.
-
 - Supports one PDF document per run.
 - Extracts text from PDFs; scanned documents may require OCR.
 - Uses fixed-size word-based chunking.
-- FAISS retrieves the nearest chunks even when they are unrelated.
+- Both implementations rebuild their indexes every time the application runs.
+- FAISS can retrieve nearest chunks even when they are unrelated.
+- BM25 currently uses basic whitespace tokenization.
 - Groq's relevance classification can make mistakes.
-- The FAISS vector store is rebuilt every time the application runs.
+- Hybrid retrieval does not guarantee that the retrieved chunks contain the answer.
 - General AI answers are not automatically verified against external sources.
-- The current application uses a fixed PDF filename configured in the Python script.
+- The PDF filename is configured manually in the Python scripts.
 
 ## 🚧 Future Improvements
 
@@ -347,7 +411,8 @@ This is an initial implementation developed for learning and experimentation.
 - [ ] Support multiple PDF documents.
 - [ ] Save and reload FAISS vector stores.
 - [ ] Add conversational memory for follow-up questions.
-- [ ] Implement improved text chunking.
+- [ ] Improve text chunking.
+- [ ] Implement advanced BM25 tokenization.
 - [ ] Add reranking for better retrieval accuracy.
 - [ ] Improve relevance evaluation.
 - [ ] Add OCR support for scanned PDFs.
@@ -357,10 +422,10 @@ This is an initial implementation developed for learning and experimentation.
 
 ## 🎯 Project Objective
 
-The objective of this project is to understand and implement the fundamentals of Retrieval-Augmented Generation using Python, LangChain, vector embeddings, FAISS, and Groq.
+The objective of this project is to understand and implement Retrieval-Augmented Generation using Python, LangChain, vector embeddings, semantic search, keyword retrieval, FAISS, BM25, Reciprocal Rank Fusion and Groq.
 
-It demonstrates how document processing, semantic search, vector databases, and large language models can work together to create an AI-powered document question-answering system.
+It demonstrates how different retrieval techniques can work together with large language models to build an AI-powered document question-answering system.
 
 ---
 
-**Built with Python, LangChain, FAISS, Hugging Face and Groq.**
+**Built with Python, LangChain, FAISS, BM25, Hugging Face and Groq.**

@@ -1,4 +1,4 @@
-# PDF-Based RAG Chatbot | LangChain, FAISS, BM25 & Groq
+# PDF Based RAG Chatbot | LangChain, FAISS, BM25 & Groq
 
 A Python-based **Retrieval-Augmented Generation (RAG)** project that lets users ask questions about their own PDF documents.
 
